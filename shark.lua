@@ -8,36 +8,13 @@ if old then old:Destroy() end
 
 local char = lp.Character or lp.CharacterAdded:Wait()
 local hum  = char:WaitForChild("Humanoid")
-local hrp  = char:WaitForChild("HumanoidRootPart")
 
 lp.CharacterAdded:Connect(function(c)
     char = c
     hum  = c:WaitForChild("Humanoid")
-    hrp  = c:WaitForChild("HumanoidRootPart")
 end)
 
-local cfg = {
-    autoCombat=false,
-    autoParry=false,
-    autoPlay=false,
-    speed=false,
-    bhop=false,
-}
-
-local function nearest()
-    local best, bd = nil, math.huge
-    for _, p in pairs(Players:GetPlayers()) do
-        if p ~= lp and p.Character then
-            local h = p.Character:FindFirstChildOfClass("Humanoid")
-            local r = p.Character:FindFirstChild("HumanoidRootPart")
-            if h and r and h.Health > 0 then
-                local d = (hrp.Position - r.Position).Magnitude
-                if d < bd then bd=d; best=p end
-            end
-        end
-    end
-    return best
-end
+local cfg = { speed=false, bhop=false, autoParry=false }
 
 local sg = Instance.new("ScreenGui")
 sg.Name = "SharkHub"
@@ -63,8 +40,11 @@ tb.BorderSizePixel = 0
 tb.Parent = win
 Instance.new("UICorner").Parent = tb
 local tbf = Instance.new("Frame")
-tbf.Size=UDim2.new(1,0,0.5,0); tbf.Position=UDim2.new(0,0,0.5,0)
-tbf.BackgroundColor3=Color3.fromRGB(45,30,110); tbf.BorderSizePixel=0; tbf.Parent=tb
+tbf.Size=UDim2.new(1,0,0.5,0)
+tbf.Position=UDim2.new(0,0,0.5,0)
+tbf.BackgroundColor3=Color3.fromRGB(45,30,110)
+tbf.BorderSizePixel=0
+tbf.Parent=tb
 local titLbl = Instance.new("TextLabel")
 titLbl.Size=UDim2.new(1,0,1,0)
 titLbl.BackgroundTransparency=1
@@ -99,7 +79,6 @@ local function addRow(label, key, onCb, offCb)
     row.BorderSizePixel=0
     row.Parent=win
     local rc=Instance.new("UICorner"); rc.CornerRadius=UDim.new(0,5); rc.Parent=row
-
     local dot=Instance.new("Frame")
     dot.Size=UDim2.new(0,8,0,8)
     dot.Position=UDim2.new(0,8,0.5,-4)
@@ -107,7 +86,6 @@ local function addRow(label, key, onCb, offCb)
     dot.BorderSizePixel=0
     dot.Parent=row
     local dc=Instance.new("UICorner"); dc.CornerRadius=UDim.new(1,0); dc.Parent=dot
-
     local lbl=Instance.new("TextLabel")
     lbl.Size=UDim2.new(1,-70,1,0)
     lbl.Position=UDim2.new(0,22,0,0)
@@ -118,7 +96,6 @@ local function addRow(label, key, onCb, offCb)
     lbl.Font=Enum.Font.GothamBold
     lbl.TextXAlignment=Enum.TextXAlignment.Left
     lbl.Parent=row
-
     local stat=Instance.new("TextLabel")
     stat.Size=UDim2.new(0,34,1,0)
     stat.Position=UDim2.new(1,-38,0,0)
@@ -129,13 +106,11 @@ local function addRow(label, key, onCb, offCb)
     stat.Font=Enum.Font.GothamBold
     stat.TextXAlignment=Enum.TextXAlignment.Right
     stat.Parent=row
-
     local btn=Instance.new("TextButton")
     btn.Size=UDim2.new(1,0,1,0)
     btn.BackgroundTransparency=1
     btn.Text=""
     btn.Parent=row
-
     local on=false
     btn.MouseButton1Click:Connect(function()
         on=not on
@@ -151,52 +126,19 @@ local function addRow(label, key, onCb, offCb)
 end
 
 addSep("── COMBAT ──")
-addRow("Auto Combat", "autoCombat", function()
-    while cfg.autoCombat do
-        local e = nearest()
-        if e and e.Character and hrp then
-            local er = e.Character:FindFirstChild("HumanoidRootPart")
-            if er then
-                -- teleport saja, zero physics instance
-                local dist = (hrp.Position - er.Position).Magnitude
-                if dist > 7 then
-                    hrp.CFrame = CFrame.new(er.Position + (hrp.Position - er.Position).Unit * 5)
-                end
-                -- fire attack via humanoid move
-                hum:MoveTo(er.Position)
-            end
-        end
-        task.wait(0.3)
-    end
-end)
-
 addRow("Auto Parry+", "autoParry", function()
     while cfg.autoParry do
         if hum then
             hum:ChangeState(Enum.HumanoidStateType.Physics)
-            task.wait(0.06)
+            task.wait(0.05)
             hum:ChangeState(Enum.HumanoidStateType.Running)
         end
-        task.wait(0.44)
-    end
-end)
-
-addRow("Auto Play", "autoPlay", function()
-    while cfg.autoPlay do
-        local e = nearest()
-        if e and e.Character and hrp then
-            local er = e.Character:FindFirstChild("HumanoidRootPart")
-            if er then
-                hum:MoveTo(er.Position)
-            end
-        end
-        task.wait(0.5)
+        task.wait(0.45)
     end
 end)
 
 addSep("── MOVEMENT ──")
-addRow("Speed", "speed", nil, function()
-    task.wait(0.05)
+addRow("Speed (60)", "speed", nil, function()
     if char then
         local h=char:FindFirstChildOfClass("Humanoid")
         if h then h.WalkSpeed=16 end
@@ -206,11 +148,11 @@ addRow("Bhop", "bhop")
 
 win.Size=UDim2.new(0,210,0,rowY+6)
 
-local hbTick=0
+local tick=0
 RunService.Heartbeat:Connect(function(dt)
-    hbTick=hbTick+dt
-    if hbTick<0.1 then return end
-    hbTick=0
+    tick=tick+dt
+    if tick<0.1 then return end
+    tick=0
     if not hum then return end
     if cfg.speed then hum.WalkSpeed=60 end
 end)
