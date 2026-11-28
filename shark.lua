@@ -1,6 +1,10 @@
+-- SHARK HUB | Arsenal
+-- loadstring(game:HttpGet("https://raw.githubusercontent.com/kerencoybanget-sketch/sharkhub/main/shark.lua"))()
+
 local Players    = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UIS        = game:GetService("UserInputService")
+local Camera     = workspace.CurrentCamera
 local lp         = Players.LocalPlayer
 
 local old = lp.PlayerGui:FindFirstChild("SharkHub")
@@ -8,14 +12,97 @@ if old then old:Destroy() end
 
 local char = lp.Character or lp.CharacterAdded:Wait()
 local hum  = char:WaitForChild("Humanoid")
+local hrp  = char:WaitForChild("HumanoidRootPart")
 
 lp.CharacterAdded:Connect(function(c)
     char = c
     hum  = c:WaitForChild("Humanoid")
+    hrp  = c:WaitForChild("HumanoidRootPart")
 end)
 
-local cfg = { speed=false, bhop=false, autoParry=false }
+local cfg = {
+    aimbot     = false,
+    silentAim  = false,
+    esp        = false,
+    bhop       = false,
+    norecoil   = false,
+    fov        = 150,
+}
 
+-- nearest enemy head
+local function getTarget()
+    local best, bd = nil, math.huge
+    local center = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
+    for _, p in pairs(Players:GetPlayers()) do
+        if p ~= lp and p.Character then
+            local h = p.Character:FindFirstChild("Head")
+            local hm = p.Character:FindFirstChildOfClass("Humanoid")
+            if h and hm and hm.Health > 0 then
+                local pos, vis = Camera:WorldToViewportPoint(h.Position)
+                if vis then
+                    local d = Vector2.new(pos.X, pos.Y) - center
+                    if d.Magnitude < cfg.fov and d.Magnitude < bd then
+                        bd = d.Magnitude; best = p
+                    end
+                end
+            end
+        end
+    end
+    return best
+end
+
+-- ESP boxes
+local espBoxes = {}
+local function updateESP()
+    -- clear old
+    for p, box in pairs(espBoxes) do
+        if not Players:FindFirstChild(p.Name) then
+            box:Destroy(); espBoxes[p] = nil
+        end
+    end
+    if not cfg.esp then
+        for _, box in pairs(espBoxes) do box.Visible = false end
+        return
+    end
+    for _, p in pairs(Players:GetPlayers()) do
+        if p ~= lp and p.Character then
+            local root = p.Character:FindFirstChild("HumanoidRootPart")
+            local head = p.Character:FindFirstChild("Head")
+            local hm   = p.Character:FindFirstChildOfClass("Humanoid")
+            if root and head and hm and hm.Health > 0 then
+                if not espBoxes[p] then
+                    local box = Drawing.new("Square")
+                    box.Color = Color3.fromRGB(255,50,50)
+                    box.Thickness = 1
+                    box.Filled = false
+                    espBoxes[p] = box
+                end
+                local top, tv = Camera:WorldToViewportPoint(head.Position + Vector3.new(0,0.7,0))
+                local bot, bv = Camera:WorldToViewportPoint(root.Position - Vector3.new(0,2.5,0))
+                if tv and bv and top.Z > 0 then
+                    local h2 = math.abs(top.Y - bot.Y)
+                    local w2 = h2 * 0.5
+                    espBoxes[p].Size = Vector2.new(w2, h2)
+                    espBoxes[p].Position = Vector2.new(top.X - w2/2, top.Y)
+                    espBoxes[p].Visible = true
+                else
+                    espBoxes[p].Visible = false
+                end
+            end
+        end
+    end
+end
+
+-- FOV circle
+local fovCircle = Drawing.new("Circle")
+fovCircle.Radius = cfg.fov
+fovCircle.Color = Color3.fromRGB(255,255,255)
+fovCircle.Thickness = 1
+fovCircle.Filled = false
+fovCircle.Visible = false
+fovCircle.Position = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
+
+-- GUI
 local sg = Instance.new("ScreenGui")
 sg.Name = "SharkHub"
 sg.ResetOnSpawn = false
@@ -40,17 +127,14 @@ tb.BorderSizePixel = 0
 tb.Parent = win
 Instance.new("UICorner").Parent = tb
 local tbf = Instance.new("Frame")
-tbf.Size=UDim2.new(1,0,0.5,0)
-tbf.Position=UDim2.new(0,0,0.5,0)
-tbf.BackgroundColor3=Color3.fromRGB(45,30,110)
-tbf.BorderSizePixel=0
-tbf.Parent=tb
+tbf.Size=UDim2.new(1,0,0.5,0); tbf.Position=UDim2.new(0,0,0.5,0)
+tbf.BackgroundColor3=Color3.fromRGB(45,30,110); tbf.BorderSizePixel=0; tbf.Parent=tb
 local titLbl = Instance.new("TextLabel")
 titLbl.Size=UDim2.new(1,0,1,0)
 titLbl.BackgroundTransparency=1
-titLbl.Text="🦈 SHARK HUB"
+titLbl.Text="🦈 SHARK HUB | Arsenal"
 titLbl.TextColor3=Color3.fromRGB(220,210,255)
-titLbl.TextSize=13
+titLbl.TextSize=12
 titLbl.Font=Enum.Font.GothamBold
 titLbl.TextXAlignment=Enum.TextXAlignment.Center
 titLbl.Parent=tb
@@ -83,8 +167,7 @@ local function addRow(label, key, onCb, offCb)
     dot.Size=UDim2.new(0,8,0,8)
     dot.Position=UDim2.new(0,8,0.5,-4)
     dot.BackgroundColor3=Color3.fromRGB(180,50,50)
-    dot.BorderSizePixel=0
-    dot.Parent=row
+    dot.BorderSizePixel=0; dot.Parent=row
     local dc=Instance.new("UICorner"); dc.CornerRadius=UDim.new(1,0); dc.Parent=dot
     local lbl=Instance.new("TextLabel")
     lbl.Size=UDim2.new(1,-70,1,0)
@@ -109,12 +192,10 @@ local function addRow(label, key, onCb, offCb)
     local btn=Instance.new("TextButton")
     btn.Size=UDim2.new(1,0,1,0)
     btn.BackgroundTransparency=1
-    btn.Text=""
-    btn.Parent=row
+    btn.Text=""; btn.Parent=row
     local on=false
     btn.MouseButton1Click:Connect(function()
-        on=not on
-        cfg[key]=on
+        on=not on; cfg[key]=on
         dot.BackgroundColor3=on and Color3.fromRGB(50,220,100) or Color3.fromRGB(180,50,50)
         stat.Text=on and "ON" or "OFF"
         stat.TextColor3=on and Color3.fromRGB(50,220,100) or Color3.fromRGB(180,50,50)
@@ -125,38 +206,90 @@ local function addRow(label, key, onCb, offCb)
     rowY=rowY+38
 end
 
-addSep("── COMBAT ──")
-addRow("Auto Parry+", "autoParry", function()
-    while cfg.autoParry do
-        if hum then
-            hum:ChangeState(Enum.HumanoidStateType.Physics)
-            task.wait(0.05)
-            hum:ChangeState(Enum.HumanoidStateType.Running)
-        end
-        task.wait(0.45)
-    end
-end)
+addSep("── AIM ──")
+addRow("Aimbot  [ RMB ]", "aimbot", nil, nil)
+addRow("Silent Aim", "silentAim", nil, nil)
+addRow("No Recoil", "norecoil", nil, nil)
+
+addSep("── VISUAL ──")
+addRow("ESP Boxes", "esp",
+    function() fovCircle.Visible = true end,
+    function() fovCircle.Visible = false end
+)
 
 addSep("── MOVEMENT ──")
-addRow("Speed (60)", "speed", nil, function()
-    if char then
-        local h=char:FindFirstChildOfClass("Humanoid")
-        if h then h.WalkSpeed=16 end
-    end
-end)
-addRow("Bhop", "bhop")
+addRow("Bhop", "bhop", nil, nil)
 
 win.Size=UDim2.new(0,210,0,rowY+6)
 
-local tick=0
-RunService.Heartbeat:Connect(function(dt)
-    tick=tick+dt
-    if tick<0.1 then return end
-    tick=0
-    if not hum then return end
-    if cfg.speed then hum.WalkSpeed=60 end
+-- AIMBOT
+UIS.InputBegan:Connect(function(inp, gpe)
+    if gpe or inp.UserInputType ~= Enum.UserInputType.MouseButton2 then return end
+    if not cfg.aimbot then return end
+    local t = getTarget()
+    if t and t.Character then
+        local head = t.Character:FindFirstChild("Head")
+        if head then
+            Camera.CFrame = CFrame.new(Camera.CFrame.Position, head.Position)
+        end
+    end
 end)
 
-UIS.JumpRequest:Connect(function()
-    if cfg.bhop and hum then hum.Jump=true end
+-- SILENT AIM
+local oldIndex
+if cfg.silentAim then
+    -- hooked on toggle, see RunService loop
+end
+
+-- MAIN LOOP
+local tick2 = 0
+RunService.Heartbeat:Connect(function(dt)
+    tick2 = tick2 + dt
+
+    -- bhop
+    if cfg.bhop and hum and hrp then
+        if hum.FloorMaterial ~= Enum.Material.Air then
+            hum.Jump = true
+        end
+    end
+
+    -- no recoil
+    if cfg.norecoil and char then
+        local tool = char:FindFirstChildOfClass("Tool")
+        if tool then
+            local handle = tool:FindFirstChild("Handle")
+            if handle then
+                -- nullify rotation delta via camera lock
+                local cf = Camera.CFrame
+                Camera.CFrame = CFrame.new(cf.Position, cf.Position + cf.LookVector)
+            end
+        end
+    end
+
+    -- ESP update tiap 0.05s
+    if tick2 >= 0.05 then
+        tick2 = 0
+        updateESP()
+        fovCircle.Position = Vector2.new(Camera.ViewportSize.X/2, Camera.ViewportSize.Y/2)
+        fovCircle.Radius = cfg.fov
+    end
 end)
+
+-- SILENT AIM hook
+local mt = getrawmetatable(game)
+local old__index = mt.__index
+local oldNewindex = mt.__newindex
+setreadonly(mt, false)
+mt.__newindex = function(t, k, v)
+    if cfg.silentAim and k == "CFrame" and t:IsA("BasePart") then
+        local tgt = getTarget()
+        if tgt and tgt.Character then
+            local head = tgt.Character:FindFirstChild("Head")
+            if head then
+                return oldNewindex(t, k, CFrame.new(v.Position, head.Position))
+            end
+        end
+    end
+    return oldNewindex(t, k, v)
+end
+setreadonly(mt, true)
