@@ -1,10 +1,6 @@
--- SHARK HUB | Realistic Ragdoll MMA
--- loadstring(game:HttpGet("https://raw.githubusercontent.com/kerencoybanget-sketch/sharkhub/main/shark.lua"))()
-
 local Players    = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UIS        = game:GetService("UserInputService")
-local Debris     = game:GetService("Debris")
 local lp         = Players.LocalPlayer
 
 local old = lp.PlayerGui:FindFirstChild("SharkHub")
@@ -20,26 +16,7 @@ lp.CharacterAdded:Connect(function(c)
     hrp  = c:WaitForChild("HumanoidRootPart")
 end)
 
-local cfg = {
-    speed=false, bhop=false,
-    autoPunch=false, fling=false,
-    autoParry=false, antiRagdoll=false,
-}
-
-local function nearest()
-    local best, bd = nil, math.huge
-    for _, p in pairs(Players:GetPlayers()) do
-        if p ~= lp and p.Character then
-            local h = p.Character:FindFirstChildOfClass("Humanoid")
-            local r = p.Character:FindFirstChild("HumanoidRootPart")
-            if h and r and h.Health > 0 then
-                local d = (hrp.Position - r.Position).Magnitude
-                if d < bd then bd=d; best=p end
-            end
-        end
-    end
-    return best
-end
+local cfg = { speed=false, bhop=false }
 
 local sg = Instance.new("ScreenGui")
 sg.Name = "SharkHub"
@@ -63,11 +40,10 @@ tb.Size = UDim2.new(1,0,0,32)
 tb.BackgroundColor3 = Color3.fromRGB(45,30,110)
 tb.BorderSizePixel = 0
 tb.Parent = win
-local tbc = Instance.new("UICorner"); tbc.Parent = tb
+Instance.new("UICorner").Parent = tb
 local tbf = Instance.new("Frame")
 tbf.Size=UDim2.new(1,0,0.5,0); tbf.Position=UDim2.new(0,0,0.5,0)
 tbf.BackgroundColor3=Color3.fromRGB(45,30,110); tbf.BorderSizePixel=0; tbf.Parent=tb
-
 local titLbl = Instance.new("TextLabel")
 titLbl.Size = UDim2.new(1,0,1,0)
 titLbl.BackgroundTransparency = 1
@@ -80,21 +56,7 @@ titLbl.Parent = tb
 
 local rowY = 36
 
-local function addSep(text)
-    local l = Instance.new("TextLabel")
-    l.Size = UDim2.new(1,-12,0,16)
-    l.Position = UDim2.new(0,6,0,rowY)
-    l.BackgroundTransparency = 1
-    l.Text = text
-    l.TextColor3 = Color3.fromRGB(65,55,120)
-    l.TextSize = 10
-    l.Font = Enum.Font.GothamBold
-    l.TextXAlignment = Enum.TextXAlignment.Left
-    l.Parent = win
-    rowY = rowY + 18
-end
-
-local function addRow(label, key, onCb, offCb)
+local function addRow(label, key, offCb)
     local row = Instance.new("Frame")
     row.Size = UDim2.new(1,-12,0,34)
     row.Position = UDim2.new(0,6,0,rowY)
@@ -109,7 +71,7 @@ local function addRow(label, key, onCb, offCb)
     dot.BackgroundColor3 = Color3.fromRGB(180,50,50)
     dot.BorderSizePixel = 0
     dot.Parent = row
-    local dc=Instance.new("UICorner"); dc.CornerRadius=UDim.new(1,0); dc.Parent=dot
+    Instance.new("UICorner").Parent = dot
 
     local lbl = Instance.new("TextLabel")
     lbl.Size = UDim2.new(1,-70,1,0)
@@ -146,53 +108,14 @@ local function addRow(label, key, onCb, offCb)
         dot.BackgroundColor3 = on and Color3.fromRGB(50,220,100) or Color3.fromRGB(180,50,50)
         stat.Text = on and "ON" or "OFF"
         stat.TextColor3 = on and Color3.fromRGB(50,220,100) or Color3.fromRGB(180,50,50)
-        lbl.TextColor3 = on and Color3.fromRGB(220,215,255) or Color3.fromRGB(145,135,200)
         row.BackgroundColor3 = on and Color3.fromRGB(14,26,14) or Color3.fromRGB(18,18,30)
-        if on and onCb then task.spawn(onCb) end
         if not on and offCb then offCb() end
     end)
 
     rowY = rowY + 38
 end
 
-addSep("── COMBAT ──")
-addRow("Auto Punch", "autoPunch", function()
-    while cfg.autoPunch do
-        local e = nearest()
-        if e and e.Character and hrp then
-            local er = e.Character:FindFirstChild("HumanoidRootPart")
-            if er then
-                if (hrp.Position - er.Position).Magnitude > 6 then
-                    hrp.CFrame = er.CFrame * CFrame.new(0,0,4)
-                end
-                local att = hrp:FindFirstChildOfClass("Attachment") or Instance.new("Attachment", hrp)
-                local lv = Instance.new("LinearVelocity")
-                lv.VectorVelocity = (er.Position - hrp.Position).Unit * 80
-                lv.MaxForce = 8000
-                lv.Attachment0 = att
-                lv.Parent = hrp
-                Debris:AddItem(lv, 0.12)
-            end
-        end
-        task.wait(0.4)
-    end
-end)
-
-addRow("Fling [ E ]", "fling")
-
-addRow("Auto Parry", "autoParry", function()
-    while cfg.autoParry do
-        if hum then
-            hum:ChangeState(Enum.HumanoidStateType.Physics)
-            task.wait(0.08)
-            hum:ChangeState(Enum.HumanoidStateType.Running)
-        end
-        task.wait(0.5)
-    end
-end)
-
-addSep("── MOVEMENT ──")
-addRow("Speed (60)", "speed", nil, function()
+addRow("Speed (60)", "speed", function()
     task.wait(0.05)
     if char then
         local h = char:FindFirstChildOfClass("Humanoid")
@@ -201,9 +124,6 @@ addRow("Speed (60)", "speed", nil, function()
 end)
 addRow("Bhop", "bhop")
 
-addSep("── DEFENSE ──")
-addRow("Anti Ragdoll", "antiRagdoll")
-
 win.Size = UDim2.new(0, 210, 0, rowY+6)
 
 local hbTick = 0
@@ -211,40 +131,10 @@ RunService.Heartbeat:Connect(function(dt)
     hbTick = hbTick + dt
     if hbTick < 0.1 then return end
     hbTick = 0
-    if not char or not hrp or not hum then return end
+    if not hum then return end
     if cfg.speed then hum.WalkSpeed = 60 end
-    if cfg.antiRagdoll then
-        for _, m in pairs(char:GetDescendants()) do
-            if m:IsA("Motor6D") then m.Enabled = true end
-        end
-        if hum:GetState() ~= Enum.HumanoidStateType.Running then
-            hum:ChangeState(Enum.HumanoidStateType.Running)
-        end
-    end
 end)
 
 UIS.JumpRequest:Connect(function()
     if cfg.bhop and hum then hum.Jump = true end
-end)
-
-UIS.InputBegan:Connect(function(inp, gpe)
-    if gpe then return end
-    if inp.KeyCode == Enum.KeyCode.E and cfg.fling then
-        local e = nearest()
-        if e and e.Character then
-            local er = e.Character:FindFirstChild("HumanoidRootPart")
-            if er then
-                local att = er:FindFirstChildOfClass("Attachment") or Instance.new("Attachment", er)
-                local lv = Instance.new("LinearVelocity")
-                lv.VectorVelocity = Vector3.new(math.random(-1,1)*280, 200, math.random(-1,1)*280)
-                lv.MaxForce = 9000
-                lv.Attachment0 = att
-                lv.Parent = er
-                Debris:AddItem(lv, 0.2)
-                for _, m in pairs(e.Character:GetDescendants()) do
-                    if m:IsA("Motor6D") then m.Enabled = false end
-                end
-            end
-        end
-    end
 end)
